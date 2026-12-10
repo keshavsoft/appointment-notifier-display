@@ -354,7 +354,8 @@
       <span>లైవ్ వెయిటింగ్ ఏరియా స్క్రీన్</span>
     </div>
     <button class="setup-btn" id="btnOpenSetup" type="button">📱 Display V2</button>
-    <button class="audio-btn" id="voiceToggle" type="button" data-active="true">
+    <span id="audioStatus" style="font-size:12px;color:#94a3b8;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">ఆడియో సిద్ధంగా ఉంది</span>
+    <button class="audio-btn" id="voiceToggle" type="button" data-active="false">
       🔊 వాయిస్ ఆన్
     </button>
   </header>
@@ -401,102 +402,297 @@
 
   <div id="displayIdentity" style="position:fixed;left:12px;bottom:10px;color:#8aa6bf;font:12px system-ui;opacity:.8"></div>
 
-  <audio id="backupAudio" preload="auto" playsinline style="display:none"></audio>
+  <audio id="backupAudio" preload="none" playsinline style="display:none"></audio>
 
-  <script src="/socket.io/v2/socket.io.js"></script>
+  <script src="/socket.io/v1/socket.io.js"></script>
   <script>
   (function () {
     "use strict";
+
     const $ = (id) => document.getElementById(id);
-    const tokenNum = $("tokenNum"), tokenSpell = $("tokenSpell"), elapsedTime = $("elapsedTime");
-    const connStatusText = $("connStatusText"), voiceToggle = $("voiceToggle"), backupAudio = $("backupAudio");
+    const tokenNum = $("tokenNum");
+    const tokenSpell = $("tokenSpell");
+    const elapsedTime = $("elapsedTime");
+    const connStatusText = $("connStatusText");
+    const voiceToggle = $("voiceToggle");
+    const audioStatus = $("audioStatus");
+    const audioElement = $("backupAudio");
     const identity = $("displayIdentity");
+
     const idKey = "carecall.display.v2.id";
     let displayId = localStorage.getItem(idKey) || "";
-    if (!displayId) { displayId = (crypto.randomUUID ? crypto.randomUUID() : `display-${Date.now()}-${Math.random().toString(16).slice(2)}`); localStorage.setItem(idKey, displayId); }
-    let activeCall = null, voiceEnabled = true, socket = null, audioCtx = null, audioCache = {}, lastCallKey = "";
+    if (!displayId) {
+      displayId = (crypto.randomUUID
+        ? crypto.randomUUID()
+        : `display-${Date.now()}-${Math.random().toString(16).slice(2)}`);
+      localStorage.setItem(idKey, displayId);
+    }
+
+    let activeCall = null;
+    let socket = null;
+    let voiceEnabled = true;
+    let audioUnlocked = false;
+    let pendingNumber = null;
+    let lastCallKey = "";
+    let announcementQueue = Promise.resolve();
+    let audioFileAvailable = null;
+
+    const speech = window.speechSynthesis || null;
+    const SpeechUtterance = window.SpeechSynthesisUtterance || null;
+
     const units = ["సున్నా","ఒకటి","రెండు","మూడు","నాలుగు","ఐదు","ఆరు","ఏడు","ఎనిమిది","తొమ్మిది","పది","పదకొండు","పన్నెండు","పదమూడు","పద్నాలుగు","పదిహేను","పదహారు","పదిహేడు","పద్దెనిమిది","పంతొమ్మిది"];
     const tens = ["","","ఇరవై","ముప్పై","నలభై","యాభై","అరవై","డెబ్బై","ఎనభై","తొంభై"];
-    function words(value) { const n=Math.floor(Number(value)); if(!Number.isFinite(n)||n<0||n>999)return String(value); if(n<20)return units[n]; if(n<100)return n%10?tens[Math.floor(n/10)]+" "+units[n%10]:tens[n/10]; const h=Math.floor(n/100),r=n%100; return (h===1?"వంద":units[h]+" వందల")+(r?" "+words(r):""); }
-    function elapsed(ms) { const s=Math.max(0,Math.floor(ms/1000)); return s<60?s+"సె":Math.floor(s/60)+"ని "+s%60+"సె"; }
-    function render() { if(!activeCall){tokenNum.textContent="--";tokenNum.style.opacity=".35";tokenSpell.textContent="కాల్ కోసం వేచి ఉంది…";elapsedTime.textContent="తదుపరి కాల్ కోసం వేచి ఉంది";return;} tokenNum.style.opacity="1";tokenNum.textContent=activeCall.number;tokenSpell.textContent=words(activeCall.number);elapsedTime.textContent=elapsed(Date.now()-activeCall.sentAt)+" క్రితం పిలవబడింది"; }
-    // V2 audio: browser speech synthesis, explicitly unlocked by a real user click.
-    // The supplied ZIP contains no /audio/te sound files, so V2 does not depend on them.
-    let audioUnlocked = false;
-    let pendingAnnouncement = null;
-    const speech = window.speechSynthesis || null;
-    function getTeluguWords(value) {
+
+    function words(value) {
       const n = Math.floor(Number(value));
-      const units = ["సున్నా","ఒకటి","రెండు","మూడు","నాలుగు","ఐదు","ఆరు","ఏడు","ఎనిమిది","తొమ్మిది","పది","పదకొండు","పన్నెండు","పదమూడు","పద్నాలుగు","పదిహేను","పదహారు","పదిహేడు","పద్దెనిమిది","పంతొమ్మిది"];
-      const tens = ["","","ఇరవై","ముప్పై","నలభై","యాభై","అరవై","డెబ్బై","ఎనభై","తొంభై"];
-      if (!Number.isInteger(n) || n < 0 || n > 999) return String(value);
+      if (!Number.isFinite(n) || n < 0 || n > 999) return String(value);
       if (n < 20) return units[n];
-      if (n < 100) return n % 10 ? `${tens[Math.floor(n/10)]} ${units[n%10]}` : tens[n/10];
-      const h = Math.floor(n/100), r = n%100;
-      const hundred = h === 1 ? "వంద" : `${units[h]} వందల`;
-      return r ? `${hundred} ${getTeluguWords(r)}` : hundred;
+      if (n < 100) return n % 10 ? tens[Math.floor(n / 10)] + " " + units[n % 10] : tens[n / 10];
+      const h = Math.floor(n / 100), r = n % 100;
+      return (h === 1 ? "వంద" : units[h] + " వందల") + (r ? " " + words(r) : "");
     }
+
+    function elapsed(ms) {
+      const seconds = Math.max(0, Math.floor(ms / 1000));
+      return seconds < 60 ? seconds + "సె" : Math.floor(seconds / 60) + "ని " + seconds % 60 + "సె";
+    }
+
+    function render() {
+      if (!activeCall) {
+        tokenNum.textContent = "--";
+        tokenNum.style.opacity = ".35";
+        tokenSpell.textContent = "కాల్ కోసం వేచి ఉంది…";
+        elapsedTime.textContent = "తదుపరి కాల్ కోసం వేచి ఉంది";
+        return;
+      }
+      tokenNum.style.opacity = "1";
+      tokenNum.textContent = activeCall.number;
+      tokenSpell.textContent = words(activeCall.number);
+      elapsedTime.textContent = elapsed(Date.now() - activeCall.sentAt) + " క్రితం పిలవబడింది";
+    }
+
+    function setAudioStatus(message, isError) {
+      audioStatus.textContent = message;
+      audioStatus.style.color = isError ? "#fca5a5" : "#6ee7b7";
+    }
+
     function updateVoiceButton() {
-      voiceToggle.dataset.active = String(voiceEnabled && audioUnlocked);
-      voiceToggle.textContent = audioUnlocked
-        ? (voiceEnabled ? "🔊 వాయిస్ ఆన్" : "🔇 వాయిస్ ఆఫ్")
-        : "🔊 వాయిస్ ప్రారంభించండి";
+      voiceToggle.dataset.active = String(audioUnlocked && voiceEnabled);
+      if (!audioUnlocked) {
+        voiceToggle.textContent = "🔊 వాయిస్ ప్రారంభించండి";
+      } else {
+        voiceToggle.textContent = voiceEnabled ? "🔊 వాయిస్ ఆన్" : "🔇 వాయిస్ ఆఫ్";
+      }
     }
-    function speak(text) {
-      if (!voiceEnabled || !audioUnlocked || !speech) {
-        if (!audioUnlocked) pendingAnnouncement = text;
+
+    function audioFileFor(number) {
+      const n = Number(number);
+      if (n >= 1 && n <= 10) return "/audio/te/" + String(n).padStart(2, "0") + ".wav";
+      if (n >= 11 && n <= 99) return "/audio/te/" + n + ".mp3";
+      return null;
+    }
+
+    function playAudioFile(url) {
+      return new Promise((resolve, reject) => {
+        audioElement.pause();
+        audioElement.onended = () => resolve(true);
+        audioElement.onerror = () => reject(new Error("Audio file could not be loaded: " + url));
+        audioElement.oncanplay = null;
+        audioElement.src = url;
+        audioElement.load();
+        const playPromise = audioElement.play();
+        if (playPromise && typeof playPromise.catch === "function") {
+          playPromise.catch(reject);
+        }
+      });
+    }
+
+    function playSpeech(text) {
+      if (!speech || !SpeechUtterance) {
+        return Promise.reject(new Error("Speech synthesis is not supported by this browser."));
+      }
+
+      return new Promise((resolve, reject) => {
+        try {
+          speech.cancel();
+          const utterance = new SpeechUtterance(text);
+          utterance.lang = "te-IN";
+          utterance.rate = 0.86;
+          utterance.pitch = 1;
+          const voices = speech.getVoices ? speech.getVoices() : [];
+          const teluguVoice = voices.find((voice) => /^te([-_]|$)/i.test(voice.lang));
+          if (teluguVoice) utterance.voice = teluguVoice;
+          utterance.onend = () => resolve(true);
+          utterance.onerror = (event) => reject(new Error("Speech synthesis failed: " + (event.error || "unknown")));
+          speech.speak(utterance);
+        } catch (error) {
+          reject(error);
+        }
+      });
+    }
+
+    async function announce(number) {
+      if (!voiceEnabled || !audioUnlocked) {
+        pendingNumber = number;
         return;
       }
-      speech.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "te-IN";
-      utterance.rate = 0.85;
-      utterance.pitch = 1;
-      const voices = speech.getVoices();
-      const teluguVoice = voices.find(v => /^te([-_]|$)/i.test(v.lang));
-      if (teluguVoice) utterance.voice = teluguVoice;
-      utterance.onerror = () => {
-        connStatusText.textContent = "వాయిస్ ప్లేబ్యాక్ సమస్య";
-      };
-      speech.speak(utterance);
-    }
-    function unlockAudio() {
-      audioUnlocked = true;
-      if (!speech) {
-        connStatusText.textContent = "ఈ బ్రౌజర్‌లో Speech Synthesis లేదు";
-        updateVoiceButton();
-        return;
-      }
-      // The test utterance is initiated directly from the user's click.
-      speak("వాయిస్ ప్రారంభమైంది");
-      updateVoiceButton();
-      if (pendingAnnouncement) {
-        const pending = pendingAnnouncement;
-        pendingAnnouncement = null;
-        setTimeout(() => speak(pending), 900);
-      }
-    }
-    function announce(number) {
+
       const n = Number(number);
       if (!Number.isInteger(n) || n < 1 || n > 999) return;
-      speak(`టోకెన్ నంబర్ ${getTeluguWords(n)}`);
+
+      announcementQueue = announcementQueue.then(async () => {
+        if (!voiceEnabled) return;
+
+        const audioUrl = audioFileFor(n);
+        if (audioUrl) {
+          try {
+            await playAudioFile(audioUrl);
+            audioFileAvailable = true;
+            setAudioStatus("ఆడియో ఫైల్ ద్వారా ప్లే అవుతోంది", false);
+            return;
+          } catch (fileError) {
+            audioFileAvailable = false;
+          }
+        }
+
+        try {
+          await playSpeech("టోకెన్ నంబర్ " + words(n));
+          setAudioStatus("వాయిస్ ప్లే అయింది", false);
+        } catch (speechError) {
+          const message = audioFileAvailable === false
+            ? "ఆడియో ఫైళ్లు లేవు; Telugu voice కూడా అందుబాటులో లేదు"
+            : "ఈ బ్రౌజర్‌లో Telugu audio అందుబాటులో లేదు";
+          setAudioStatus(message, true);
+          console.warn("CareCall audio playback failed", speechError);
+        }
+      }).catch((error) => {
+        setAudioStatus("ఆడియో ప్లేబ్యాక్ సమస్య", true);
+        console.error("CareCall announcement queue failed", error);
+      });
+
+      return announcementQueue;
     }
+
+    async function unlockAudio() {
+      audioUnlocked = true;
+      voiceEnabled = true;
+      updateVoiceButton();
+
+      // A real click is required by browsers that block audio before interaction.
+      const testFile = "/audio/te/01.wav";
+      try {
+        await playAudioFile(testFile);
+        audioFileAvailable = true;
+        setAudioStatus("ఆడియో సిద్ధంగా ఉంది", false);
+      } catch (fileError) {
+        audioFileAvailable = false;
+        try {
+          await playSpeech("వాయిస్ ప్రారంభమైంది");
+          setAudioStatus("Browser Telugu voice సిద్ధంగా ఉంది", false);
+        } catch (speechError) {
+          setAudioStatus("ఆడియో ఫైళ్లు లేవు; Telugu voice లేదు", true);
+          console.warn("Audio unlock test failed", fileError, speechError);
+        }
+      }
+
+      if (pendingNumber !== null) {
+        const number = pendingNumber;
+        pendingNumber = null;
+        announce(number);
+      }
+    }
+
     function connect() {
-      socket=window.io({autoConnect:false,path:"/socket.io/v2",reconnection:true,reconnectionDelay:1500});
-      socket.on("connect",()=>{connStatusText.textContent="డిస్‌ప్లే కనెక్ట్ అయింది";socket.emit("message",{type:"display.register",displayId,label:"Display "+displayId.slice(0,4)});});
-      socket.on("disconnect",()=>connStatusText.textContent="డిస్‌కనెక్ట్ అయింది");
-      socket.on("connect_error",()=>connStatusText.textContent="కనెక్షన్ సమస్య");
-      socket.on("message",(data)=>{if(!data||typeof data!=="object")return;if(data.type==="display.ready"){identity.textContent="Display ID: "+data.displayId;return;}if(data.type==="display.token"){const number=String(data.number||"").trim();if(!number)return;activeCall={number,sentAt:Number(data.sentAt)||Date.now()};render();const key=number+"#"+activeCall.sentAt;if(key!==lastCallKey){lastCallKey=key;announce(number);}}});
+      if (!window.io) {
+        connStatusText.textContent = "Socket.IO client లోడ్ కాలేదు";
+        return;
+      }
+
+      // V2 frontend intentionally reuses the existing V1 backend endpoint.
+      socket = window.io({
+        autoConnect: false,
+        path: "/socket.io/v1",
+        reconnection: true,
+        reconnectionDelay: 1500
+      });
+
+      socket.on("connect", () => {
+        connStatusText.textContent = "డిస్‌ప్లే కనెక్ట్ అయింది";
+        socket.emit("message", {
+          type: "display.register",
+          displayId,
+          label: "Display " + displayId.slice(0, 4)
+        });
+      });
+
+      socket.on("disconnect", () => {
+        connStatusText.textContent = "డిస్‌కనెక్ట్ అయింది";
+      });
+
+      socket.on("connect_error", (error) => {
+        connStatusText.textContent = "కనెక్షన్ సమస్య";
+        console.warn("CareCall Socket.IO connection error", error);
+      });
+
+      socket.on("message", (data) => {
+        if (!data || typeof data !== "object") return;
+
+        if (data.type === "display.ready") {
+          identity.textContent = "Display ID: " + data.displayId;
+          return;
+        }
+
+        if (data.type === "display.token") {
+          const number = String(data.number || "").trim();
+          if (!/^\d{1,3}$/.test(number) || Number(number) < 1 || Number(number) > 999) return;
+
+          activeCall = {
+            number,
+            sentAt: Number(data.sentAt) || Date.now()
+          };
+          render();
+
+          const callKey = number + "#" + activeCall.sentAt;
+          if (callKey !== lastCallKey) {
+            lastCallKey = callKey;
+            announce(number);
+          }
+        }
+      });
+
       socket.connect();
     }
-    voiceToggle.addEventListener("click",()=>{
-      if (!audioUnlocked) { unlockAudio(); return; }
+
+    voiceToggle.addEventListener("click", async () => {
+      if (!audioUnlocked) {
+        await unlockAudio();
+        return;
+      }
+
       voiceEnabled = !voiceEnabled;
       if (!voiceEnabled && speech) speech.cancel();
+      if (!voiceEnabled) audioElement.pause();
       updateVoiceButton();
-      if (voiceEnabled) speak("వాయిస్ ఆన్");
+
+      if (voiceEnabled) {
+        try {
+          await playSpeech("వాయిస్ ఆన్");
+          setAudioStatus("వాయిస్ ఆన్", false);
+        } catch (error) {
+          setAudioStatus("వాయిస్ ఆన్; టెస్ట్ ఆడియో అందుబాటులో లేదు", true);
+        }
+        if (pendingNumber !== null) {
+          const number = pendingNumber;
+          pendingNumber = null;
+          announce(number);
+        }
+      }
     });
-    updateVoiceButton();render();setInterval(render,1000);connect();
+
+    updateVoiceButton();
+    render();
+    window.setInterval(render, 1000);
+    connect();
   })();
   </script>
 </body>
