@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="te">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#07131d">
+  <title>డాక్టర్ కన్సోల్ | CareCall V13</title>
+  <link rel="stylesheet" href="./css/base/reset.css">
+  <link rel="stylesheet" href="./css/header/header.css">
+  <link rel="stylesheet" href="./css/status/status.css">
+  <link rel="stylesheet" href="./css/activeCard/activeCard.css">
+  <link rel="stylesheet" href="./css/keypad/card.css">
+  <link rel="stylesheet" href="./css/keypad/display.css">
+  <link rel="stylesheet" href="./css/keypad/grid.css">
+  <link rel="stylesheet" href="./css/keypad/actions.css">
+  <link rel="stylesheet" href="./css/modal/modal.css">
+</head>
+<body>
+  <div class="app" id="appContainer">
+    <header id="drHeader">
+      <div id="drBrandGroup">
+        <p class="brand" id="brandLogo">Care<span>Call V13</span></p>
+        <h1 id="drTitle">డాక్టర్ కన్సోల్</h1>
+      </div>
+      <div id="drHeaderActions">
+        <button class="key-badge" id="btnChangeKey" type="button">
+          <span>📺 Display:</span><b id="badgeKeyText">ఎంచుకోలేదు</b>
+        </button>
+        <a href="/" id="drBackLink" title="V13 Suite">← V13</a>
+      </div>
+    </header>
+
+    <div class="status-row" id="statusRow">
+      <span class="status-pill" id="serverStatus"><i></i>కనెక్ట్ అవుతోంది…</span>
+      <span class="status-pill" id="pairedStatus"><i></i>ఛానల్ జత కాలేదు</span>
+    </div>
+
+    <section class="active-card" id="activeCard">
+      <div class="active-header" id="activeHeader">
+        <span class="active-badge" id="activeBadge"><i class="live-dot"></i>ప్రస్తుత టోకెన్ · NOW SERVING</span>
+        <span class="active-elapsed" id="activeElapsed">వేచి ఉంది…</span>
+      </div>
+      <div class="active-body" id="activeBody">
+        <div class="active-token-group" id="activeTokenGroup">
+          <span class="active-num" id="activeNum">--</span>
+          <span class="active-words" id="activeWords">కాల్ కోసం వేచి ఉంది</span>
+        </div>
+        <div class="active-actions" id="activeActions">
+          <button type="button" class="btn-recall" id="btnRecall" title="మళ్లీ డిస్‌ప్లేలో పిలవండి" disabled>
+            <span>🔔 మళ్లీ పిలవండి</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="card" id="dialerCard">
+      <div class="card-top" id="cardTop">
+        <span class="label" id="nextLabel">తదుపరి టోకెన్ · NEXT TOKEN</span>
+        <button type="button" class="btn-quick-next" id="btnQuickNext">+1 తదుపరి</button>
+      </div>
+
+      <output class="number-display" id="dialedNumber">—</output>
+
+      <div class="keypad" id="keypadGrid">
+        <button type="button" data-digit="1">1</button>
+        <button type="button" data-digit="2">2</button>
+        <button type="button" data-digit="3">3</button>
+        <button type="button" data-digit="4">4</button>
+        <button type="button" data-digit="5">5</button>
+        <button type="button" data-digit="6">6</button>
+        <button type="button" data-digit="7">7</button>
+        <button type="button" data-digit="8">8</button>
+        <button type="button" data-digit="9">9</button>
+        <button type="button" class="key-clear" id="btnClear">C</button>
+        <button type="button" data-digit="0">0</button>
+        <button type="button" class="key-back" id="btnBack">⌫</button>
+      </div>
+
+      <button class="send-button" id="btnSend" type="button" disabled>
+        <span>డిస్‌ప్లేకి పంపండి</span><b>→</b>
+      </button>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="keyModal">
+    <div class="modal-card" id="modalCard">
+      <h2 class="modal-title" id="modalTitle">📺 డిస్‌ప్లే ఛానల్‌ను జత చేయండి</h2>
+      <p class="modal-desc" id="modalDesc">QR ద్వారా వచ్చిన Display URL / UUID ఇవ్వండి లేదా Display పై కనిపించే Channel ID నమోదు చేయండి.</p>
+      <textarea id="displayIdInput" placeholder='Display URL / UUID లేదా Channel ID (ఉదా: 19)' spellcheck="false"></textarea>
+      <div id="modalError"></div>
+      <div class="modal-btn-row">
+        <button type="button" id="btnSaveKey">ఛానల్‌లో చేరండి (Join)</button>
+        <button type="button" id="btnCloseModal">మూసివేయండి</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/v2/socket.io.js"></script>
+  <script type="module" src="./js/index.js"></script>
+</body>
+</html>

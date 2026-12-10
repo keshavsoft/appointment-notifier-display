@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="te">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#06101c">
+  <title>వెయిటింగ్ ఏరియా డిస్‌ప్లే | CareCall V13</title>
+  <link rel="stylesheet" href="./css/base/reset.css">
+  <link rel="stylesheet" href="./css/header/header.css">
+  <link rel="stylesheet" href="./css/token/token.css">
+  <link rel="stylesheet" href="./css/info/infoCard.css">
+  <link rel="stylesheet" href="./css/modal/modal.css">
+</head>
+<body>
+  <header id="displayHeader">
+    <div id="displayHeaderLeft">
+      <a href="/" id="displayBackLink" title="V13 Suite">
+        <span>← V13</span>
+      </a>
+      <div class="status-pill" id="connStatusPill">
+        <span class="status-dot" id="connStatusDot"></span>
+        <span id="connStatusText">కనెక్ట్ అవుతోంది…</span>
+      </div>
+    </div>
+    <button class="key-badge" id="btnChangeKey" type="button">
+      <span>📺 Display:</span> <b id="badgeKeyText">కనెక్ట్ అవుతోంది</b>
+    </button>
+    <button class="audio-btn" id="voiceToggle" type="button">
+      🔊 వాయిస్ ఆన్
+    </button>
+  </header>
+
+  <main class="display-container" id="displayContainer">
+    <section class="split-left" id="tokenSection">
+      <span class="token-label" id="tokenLabel">టోకెన్ నంబర్ · TOKEN</span>
+      <h1 class="token-number" id="tokenNum">--</h1>
+      <div class="token-spelling" id="tokenSpell">కాల్ కోసం వేచి ఉంది…</div>
+    </section>
+
+    <section class="split-right" id="infoSection">
+      <div class="info-card" id="infoCard">
+        <div class="info-title" id="infoTitle">
+          <span>🏥</span>
+          <span>ప్రస్తుత పిలుపు</span>
+        </div>
+
+        <div id="timeBlock">
+          <span class="time-label" id="timeLabel">గడిచిన సమయం · ELAPSED TIME</span>
+          <div class="time-value" id="elapsedTime">తదుపరి కాల్ కోసం వేచి ఉంది</div>
+        </div>
+
+        <div class="meta-box" id="metaBox">
+          <div id="metaDisplayBlock">
+            <div class="meta-key">డిస్‌ప్లే · DISPLAY</div>
+            <div class="meta-val" id="metaDisplayVal">--</div>
+          </div>
+          <div id="metaDeptBlock">
+            <div class="meta-key">విభాగం · DEPT</div>
+            <div class="meta-val" id="deptVal">జనరల్ ఓపీ</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-overlay" id="keyModal">
+    <div class="modal-card" id="modalCard">
+      <section class="modal-left">
+        <div class="modal-heading">
+          <h2>📺 డిస్‌ప్లే నమోదు (V13)</h2>
+          <p id="modalDesc">ఈ Display UUID localStorage లో సేవ్ అవుతుంది; సర్వర్ data/displays.json ద్వారా ఛానల్‌ను పునరుద్ధరిస్తుంది.</p>
+        </div>
+        <div id="qrCode"></div>
+        <div class="identity-panel">
+          <div id="registrationHuidRow">Display HUID: <span id="registrationDisplayId">--</span></div>
+          <div id="registrationOidText">Assigning UUID…</div>
+          <div id="channelStatusText">No channel joined yet</div>
+        </div>
+        <div id="qrFallback"></div>
+      </section>
+
+      <section class="modal-right">
+        <div class="modal-section-title">Display actions</div>
+        <div class="modal-actions">
+          <button type="button" class="modal-copy-btn" id="btnCopyUrl" disabled>Copy URL</button>
+          <a class="modal-copy-btn" id="btnOpenDoctor" href="/display/V4/doctor/" target="_blank" rel="noopener" aria-disabled="true">Open Doctor ↗</a>
+          <button type="button" class="modal-copy-btn" id="btnCopyOid" disabled>Copy UUID</button>
+          <button type="button" class="modal-copy-btn" id="btnCopySetup" disabled>Copy JSON</button>
+        </div>
+
+        <div class="channel-manage-box" id="channelManageBox">
+          <div class="modal-section-title">Channel management</div>
+          <div class="channel-switch-row">
+            <input type="number" min="1" step="1" id="switchChannelInput" placeholder="Channel # (e.g. 16)" aria-label="Channel number">
+            <button type="button" id="btnSwitchChannel">Switch Channel</button>
+          </div>
+          <button type="button" id="btnDetachChannel" disabled>Detach Channel</button>
+        </div>
+
+        <div class="modal-footer-actions">
+          <button type="button" id="btnNewDisplayId">Retire &amp; New ID</button>
+          <button type="button" id="btnCloseRegistration">మూసివేయండి</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <audio id="backupAudio" preload="auto" playsinline style="display:none"></audio>
+
+  <script src="/socket.io/v2/socket.io.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script type="module" src="./js/index.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+[
+  { "event": "click", "selector": "[data-digit]", "action": "pressDigit" },
+  { "event": "click", "selector": "#btnClear", "action": "clearDigits" },
+  { "event": "click", "selector": "#btnBack", "action": "backspaceDigit" },
+  { "event": "click", "selector": "#btnQuickNext", "action": "quickNextToken" },
+  { "event": "click", "selector": "#btnSend", "action": "sendDialedToken" },
+  { "event": "click", "selector": "#btnRecall", "action": "recallActiveToken" },
+  { "event": "click", "selector": "#btnChangeKey", "action": "openPairingModal" },
+  { "event": "click", "selector": "#btnSaveKey", "action": "joinSelectedChannel" },
+  { "event": "click", "selector": "#btnCloseModal", "action": "closePairingModal" },
+  { "event": "keydown", "selector": "#displayIdInput", "action": "handleModalInputKey" },
+  { "event": "keydown", "selector": "body", "action": "handleGlobalKey" }
+]

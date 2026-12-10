@@ -1,0 +1,11 @@
+[
+  { "event": "click", "selector": "#btnChangeKey", "action": "openRegistrationModal" },
+  { "event": "click", "selector": "#btnCloseRegistration", "action": "closeRegistrationModal" },
+  { "event": "click", "selector": "#btnDetachChannel", "action": "detachChannel" },
+  { "event": "click", "selector": "#btnSwitchChannel", "action": "switchChannel" },
+  { "event": "click", "selector": "#btnNewDisplayId", "action": "newDisplayIdentity" },
+  { "event": "click", "selector": "#btnCopyUrl", "action": "copyDoctorUrl" },
+  { "event": "click", "selector": "#btnCopyOid", "action": "copyOid" },
+  { "event": "click", "selector": "#btnCopySetup", "action": "copySetupJson" },
+  { "event": "click", "selector": "#voiceToggle", "action": "toggleVoice" }
+]
