@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="te">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#06101c">
+  <title>CareCall V1 — TV Display</title>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; min-height: 100vh;
+      overflow: hidden !important;
+      background-color: #06101c;
+      background-image: radial-gradient(ellipse at 50% 40%, #132a45 0%, #071526 60%, #030811 100%);
+      color: #ffffff;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Telugu", sans-serif;
+      -webkit-user-select: none; user-select: none;
+    }
+
+    /* Top Navigation Bar */
+    .topbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 28px;
+      background: rgba(7, 17, 28, 0.88);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      backdrop-filter: blur(8px);
+      z-index: 100;
+    }
+
+    .status-pill {
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid #334e68;
+      border-radius: 999px;
+      padding: 6px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #38bdf8;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .status-pill:hover { border-color: #7dd3fc; transform: scale(1.04); }
+
+    .status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: #34d399;
+      box-shadow: 0 0 10px #34d399;
+    }
+
+    .topbar-center {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #94a3b8;
+    }
+
+    .topbar-pulse {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+      animation: pulse 1.8s infinite;
+    }
+
+    .audio-btn {
+      background: #0284c7;
+      color: #ffffff;
+      border: 2px solid #38bdf8;
+      border-radius: 999px;
+      padding: 7px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.6);
+      transition: transform 0.15s;
+    }
+    .audio-btn[data-active="false"] {
+      background: #334155;
+      border-color: #64748b;
+      color: #e2e8f0;
+    }
+
+    /* 50/50 Widescreen Display Container */
+    .container {
+      position: fixed;
+      top: 64px; left: 0; right: 0; bottom: 0;
+      width: 100%;
+      height: calc(100% - 64px);
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      box-sizing: border-box;
+      padding: 20px 36px;
+    }
+
+    /* LEFT 50%: Hero Token & Telugu Spelling */
+    .split-left {
+      width: 50%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      box-sizing: border-box;
+      border-right: 2px solid rgba(56, 189, 248, 0.18);
+    }
+
+    .token-label {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #38bdf8;
+      margin-bottom: 4px;
+    }
+
+    .token-number {
+      font-size: 180px;
+      font-size: clamp(100px, 16vw, 240px);
+      font-weight: 900;
+      line-height: 1;
+      color: #ffffff;
+      letter-spacing: -2px;
+      margin: 8px 0;
+      text-shadow: 0 16px 60px rgba(0, 0, 0, 0.95), 0 0 80px rgba(56, 189, 248, 0.3);
+      transition: opacity 0.2s;
+    }
+
+    .token-spelling {
+      font-size: 36px;
+      font-size: clamp(28px, 3.2vw, 48px);
+      font-weight: 800;
+      color: #60a5fa;
+      margin-top: 8px;
+      min-height: 1.2em;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+      transition: opacity 0.2s;
+    }
+
+    /* RIGHT 50%: Consultation Info Card */
+    .split-right {
+      width: 50%; height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 36px;
+      box-sizing: border-box;
+    }
+
+    .info-card {
+      width: 100%;
+      max-width: 520px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(148, 163, 184, 0.24);
+      border-radius: 28px;
+      padding: 32px 36px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .info-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+      padding-bottom: 14px;
+    }
+
+    .info-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge-status {
+      background: rgba(52, 211, 153, 0.18);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #34d399;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .time-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .time-label {
+      font-size: 13px;
+      color: #94a3b8;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .time-value {
+      font-size: clamp(24px, 2.6vw, 36px);
+      font-weight: 800;
+      color: #f1f5f9;
+    }
+
+    .meta-box {
+      background: rgba(7, 17, 29, 0.85);
+      border: 1px solid #334e68;
+      border-radius: 18px;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .meta-item { display: flex; flex-direction: column; gap: 3px; }
+    .meta-key { font-size: 13px; color: #94a3b8; font-weight: 700; }
+    .meta-val { font-size: 17px; color: #38bdf8; font-weight: 800; }
+
+    .setup-btn {
+      background: rgba(15, 23, 42, 0.92);
+      color: #bae6fd;
+      border: 1px solid #25617d;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .setup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(1, 8, 18, 0.82);
+      backdrop-filter: blur(7px);
+    }
+    .setup-overlay.active { display: flex; }
+    .setup-card {
+      width: min(760px, 96vw);
+      max-height: 92vh;
+      overflow: auto;
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) minmax(260px, 1fr);
+      gap: 22px;
+      padding: 24px;
+      color: #eaf4ff;
+      background: #0f1b2e;
+      border: 1px solid #36516e;
+      border-radius: 22px;
+      box-shadow: 0 24px 80px rgba(0,0,0,.65);
+    }
+    .setup-card h2 { margin: 0 0 8px; font-size: 22px; }
+    .setup-muted { color: #9fb2c8; font-size: 13px; line-height: 1.5; }
+    .setup-qr-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 220px;
+      margin: 14px 0;
+      padding: 10px;
+      background: #fff;
+      border-radius: 14px;
+    }
+    #setupQr canvas, #setupQr img { max-width: 100%; height: auto; }
+    .setup-value {
+      overflow-wrap: anywhere;
+      padding: 9px 11px;
+      margin-top: 8px;
+      border-radius: 9px;
+      background: #071321;
+      color: #7dd3fc;
+      font-size: 12px;
+    }
+    .setup-field { display: flex; gap: 8px; margin: 10px 0; }
+    .setup-field input {
+      width: 100%; min-width: 0; padding: 11px 12px;
+      color: #fff; background: #071321; border: 1px solid #36516e;
+      border-radius: 9px; font-size: 16px;
+    }
+    .setup-field button, .setup-actions button {
+      border: 0; border-radius: 9px; padding: 10px 14px;
+      color: #fff; background: #0284c7; font-weight: 800; cursor: pointer;
+    }
+    .setup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .setup-actions .secondary { background: #334155; }
+    .setup-status { min-height: 20px; margin-top: 10px; color: #6ee7b7; font-size: 13px; }
+    @media (max-width: 620px) {
+      .setup-card { grid-template-columns: 1fr; padding: 18px; }
+      .topbar { padding: 0 10px; }
+      .topbar-center { display: none; }
+      .setup-btn { padding: 7px 10px; font-size: 12px; }
+    }
+
+    .setup-btn {
+      background: rgba(15, 23, 42, 0.92);
+      color: #bae6fd;
+      border: 1px solid #25617d;
+      border-radius: 999px;
+      padding: 8px 15px;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    @media (max-width: 700px) {
+      .setup-btn { padding: 7px 9px; font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="status-pill" id="connStatus" title="హోమ్‌కి వెళ్ళండి (Click to return home)">
+      <span class="status-dot"></span>
+      <span id="connStatusText">డిస్‌ప్లే కనెక్ట్ అయింది</span>
+    </a>
+    <div class="topbar-center">
+      <span class="topbar-pulse"></span>
+      <span>లైవ్ వెయిటింగ్ ఏరియా స్క్రీన్</span>
+    </div>
+    <button class="setup-btn" id="btnOpenSetup" type="button">📱 Display V2</button>
+    <button class="audio-btn" id="voiceToggle" type="button" data-active="true">
+      🔊 వాయిస్ ఆన్
+    </button>
+  </header>
+
+  <main class="container">
+    <section class="split-left">
+      <span class="token-label">టోకెన్ నంబర్ · TOKEN</span>
+      <h1 class="token-number" id="tokenNum">--</h1>
+      <div class="token-spelling" id="tokenSpell">కాల్ కోసం వేచి ఉంది…</div>
+    </section>
+
+    <section class="split-right">
+      <div class="info-card">
+        <div class="info-header">
+          <div class="info-title">
+            <span>🏥</span>
+            <span>ప్రస్తుత పిలుపు</span>
+          </div>
+          <div class="badge-status">
+            <span class="badge-dot"></span>
+            <span>దయచేసి లోపలికి రండి</span>
+          </div>
+        </div>
+
+        <div class="time-row">
+          <span class="time-label">గడిచిన సమయం · ELAPSED TIME</span>
+          <div class="time-value" id="elapsedTime">తదుపరి కాల్ కోసం వేచి ఉంది</div>
+        </div>
+
+        <div class="meta-box">
+          <div class="meta-item">
+            <span class="meta-key">కన్సల్టేషన్ గది (Room)</span>
+            <span class="meta-val">గది నం: 1 (Room 1)</span>
+          </div>
+          <div class="meta-item" style="text-align: right;">
+            <span class="meta-key">విభాగం (Department)</span>
+            <span class="meta-val">జనరల్ ఓపీ (General OP)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <div id="displayIdentity" style="position:fixed;left:12px;bottom:10px;color:#8aa6bf;font:12px system-ui;opacity:.8"></div>
+
+  <audio id="backupAudio" preload="auto" playsinline style="display:none"></audio>
+
+  <script src="/socket.io/v2/socket.io.js"></script>
+  <script>
+  (function () {
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    const tokenNum = $("tokenNum"), tokenSpell = $("tokenSpell"), elapsedTime = $("elapsedTime");
+    const connStatusText = $("connStatusText"), voiceToggle = $("voiceToggle"), backupAudio = $("backupAudio");
+    const identity = $("displayIdentity");
+    const idKey = "carecall.display.v2.id";
+    let displayId = localStorage.getItem(idKey) || "";
+    if (!displayId) { displayId = (crypto.randomUUID ? crypto.randomUUID() : `display-${Date.now()}-${Math.random().toString(16).slice(2)}`); localStorage.setItem(idKey, displayId); }
+    let activeCall = null, voiceEnabled = true, socket = null, audioCtx = null, audioCache = {}, lastCallKey = "";
+    const units = ["సున్నా","ఒకటి","రెండు","మూడు","నాలుగు","ఐదు","ఆరు","ఏడు","ఎనిమిది","తొమ్మిది","పది","పదకొండు","పన్నెండు","పదమూడు","పద్నాలుగు","పదిహేను","పదహారు","పదిహేడు","పద్దెనిమిది","పంతొమ్మిది"];
+    const tens = ["","","ఇరవై","ముప్పై","నలభై","యాభై","అరవై","డెబ్బై","ఎనభై","తొంభై"];
+    function words(value) { const n=Math.floor(Number(value)); if(!Number.isFinite(n)||n<0||n>999)return String(value); if(n<20)return units[n]; if(n<100)return n%10?tens[Math.floor(n/10)]+" "+units[n%10]:tens[n/10]; const h=Math.floor(n/100),r=n%100; return (h===1?"వంద":units[h]+" వందల")+(r?" "+words(r):""); }
+    function elapsed(ms) { const s=Math.max(0,Math.floor(ms/1000)); return s<60?s+"సె":Math.floor(s/60)+"ని "+s%60+"సె"; }
+    function render() { if(!activeCall){tokenNum.textContent="--";tokenNum.style.opacity=".35";tokenSpell.textContent="కాల్ కోసం వేచి ఉంది…";elapsedTime.textContent="తదుపరి కాల్ కోసం వేచి ఉంది";return;} tokenNum.style.opacity="1";tokenNum.textContent=activeCall.number;tokenSpell.textContent=words(activeCall.number);elapsedTime.textContent=elapsed(Date.now()-activeCall.sentAt)+" క్రితం పిలవబడింది"; }
+    // V2 audio: browser speech synthesis, explicitly unlocked by a real user click.
+    // The supplied ZIP contains no /audio/te sound files, so V2 does not depend on them.
+    let audioUnlocked = false;
+    let pendingAnnouncement = null;
+    const speech = window.speechSynthesis || null;
+    function getTeluguWords(value) {
+      const n = Math.floor(Number(value));
+      const units = ["సున్నా","ఒకటి","రెండు","మూడు","నాలుగు","ఐదు","ఆరు","ఏడు","ఎనిమిది","తొమ్మిది","పది","పదకొండు","పన్నెండు","పదమూడు","పద్నాలుగు","పదిహేను","పదహారు","పదిహేడు","పద్దెనిమిది","పంతొమ్మిది"];
+      const tens = ["","","ఇరవై","ముప్పై","నలభై","యాభై","అరవై","డెబ్బై","ఎనభై","తొంభై"];
+      if (!Number.isInteger(n) || n < 0 || n > 999) return String(value);
+      if (n < 20) return units[n];
+      if (n < 100) return n % 10 ? `${tens[Math.floor(n/10)]} ${units[n%10]}` : tens[n/10];
+      const h = Math.floor(n/100), r = n%100;
+      const hundred = h === 1 ? "వంద" : `${units[h]} వందల`;
+      return r ? `${hundred} ${getTeluguWords(r)}` : hundred;
+    }
+    function updateVoiceButton() {
+      voiceToggle.dataset.active = String(voiceEnabled && audioUnlocked);
+      voiceToggle.textContent = audioUnlocked
+        ? (voiceEnabled ? "🔊 వాయిస్ ఆన్" : "🔇 వాయిస్ ఆఫ్")
+        : "🔊 వాయిస్ ప్రారంభించండి";
+    }
+    function speak(text) {
+      if (!voiceEnabled || !audioUnlocked || !speech) {
+        if (!audioUnlocked) pendingAnnouncement = text;
+        return;
+      }
+      speech.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = "te-IN";
+      utterance.rate = 0.85;
+      utterance.pitch = 1;
+      const voices = speech.getVoices();
+      const teluguVoice = voices.find(v => /^te([-_]|$)/i.test(v.lang));
+      if (teluguVoice) utterance.voice = teluguVoice;
+      utterance.onerror = () => {
+        connStatusText.textContent = "వాయిస్ ప్లేబ్యాక్ సమస్య";
+      };
+      speech.speak(utterance);
+    }
+    function unlockAudio() {
+      audioUnlocked = true;
+      if (!speech) {
+        connStatusText.textContent = "ఈ బ్రౌజర్‌లో Speech Synthesis లేదు";
+        updateVoiceButton();
+        return;
+      }
+      // The test utterance is initiated directly from the user's click.
+      speak("వాయిస్ ప్రారంభమైంది");
+      updateVoiceButton();
+      if (pendingAnnouncement) {
+        const pending = pendingAnnouncement;
+        pendingAnnouncement = null;
+        setTimeout(() => speak(pending), 900);
+      }
+    }
+    function announce(number) {
+      const n = Number(number);
+      if (!Number.isInteger(n) || n < 1 || n > 999) return;
+      speak(`టోకెన్ నంబర్ ${getTeluguWords(n)}`);
+    }
+    function connect() {
+      socket=window.io({autoConnect:false,path:"/socket.io/v2",reconnection:true,reconnectionDelay:1500});
+      socket.on("connect",()=>{connStatusText.textContent="డిస్‌ప్లే కనెక్ట్ అయింది";socket.emit("message",{type:"display.register",displayId,label:"Display "+displayId.slice(0,4)});});
+      socket.on("disconnect",()=>connStatusText.textContent="డిస్‌కనెక్ట్ అయింది");
+      socket.on("connect_error",()=>connStatusText.textContent="కనెక్షన్ సమస్య");
+      socket.on("message",(data)=>{if(!data||typeof data!=="object")return;if(data.type==="display.ready"){identity.textContent="Display ID: "+data.displayId;return;}if(data.type==="display.token"){const number=String(data.number||"").trim();if(!number)return;activeCall={number,sentAt:Number(data.sentAt)||Date.now()};render();const key=number+"#"+activeCall.sentAt;if(key!==lastCallKey){lastCallKey=key;announce(number);}}});
+      socket.connect();
+    }
+    voiceToggle.addEventListener("click",()=>{
+      if (!audioUnlocked) { unlockAudio(); return; }
+      voiceEnabled = !voiceEnabled;
+      if (!voiceEnabled && speech) speech.cancel();
+      updateVoiceButton();
+      if (voiceEnabled) speak("వాయిస్ ఆన్");
+    });
+    updateVoiceButton();render();setInterval(render,1000);connect();
+  })();
+  </script>
+</body>
+</html>
